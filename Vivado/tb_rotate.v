@@ -1,4 +1,25 @@
 `timescale 1ns / 1ps
+//////////////////////////////////////////////////////////////////////////////////
+// Company: 
+// Engineer: 
+// 
+// Create Date: 05.05.2026 05:13:50
+// Design Name: 
+// Module Name: test_bench
+// Project Name: 
+// Target Devices: 
+// Tool Versions: 
+// Description: 
+// 
+// Dependencies: 
+// 
+// Revision:
+// Revision 0.01 - File Created
+// Additional Comments:
+// 
+//////////////////////////////////////////////////////////////////////////////////
+
+`timescale 1ns / 1ps
 
 module tb_rotate;
 
@@ -10,8 +31,8 @@ module tb_rotate;
     integer i;
     integer fd;
 
-    // Instantiate DUT
-    ImageRotate_FP16 DUT (
+    // Instantiate DUT (FIXED NAME)
+    Transform2D_FP16 DUT (
         .clk(clk),
         .rst(rst),
         .start(start),
@@ -20,11 +41,12 @@ module tb_rotate;
 
     // ---------------- CLOCK ----------------
     initial clk = 0;
-    always #5 clk = ~clk;   // 10 time-unit period
+    always #5 clk = ~clk;
 
-    // ---------------- DEBUG (minimal) ----------------
+    // ---------------- DEBUG ----------------
     always @(posedge clk) begin
-        if (DUT.valid_pipe[4]) begin
+        // ✅ Use REAL valid signal from pipeline
+        if (DUT.v5) begin
             $display("t=%0t | out=%0d | xr=%h | yr=%h",
                      $time, DUT.out_count, DUT.xr, DUT.yr);
         end
@@ -38,28 +60,28 @@ module tb_rotate;
         rst   = 1;
         start = 0;
 
-        // Reset
         repeat (5) @(posedge clk);
         rst = 0;
         $display("Reset released");
 
-        // Load input data
+        // Load inputs
         $display("Loading input data...");
         $readmemh("x_coords.data", DUT.x_mem);
         $readmemh("y_coords.data", DUT.y_mem);
 
-        // Start pulse (1 cycle)
+        // Start pulse
         @(posedge clk);
         start = 1;
         @(posedge clk);
         start = 0;
+
         $display("Start triggered");
 
         // Wait for completion
         wait (done);
         $display("DONE received at t=%0t", $time);
 
-        // Allow pipeline to flush
+        // Flush pipeline
         repeat (10) @(posedge clk);
 
         // ---------------- WRITE OUTPUT ----------------
@@ -72,7 +94,6 @@ module tb_rotate;
         $display("Writing output...");
 
         for (i = 0; i < 65536; i = i + 1) begin
-            // Only x and y coordinates
             $fwrite(fd, "%h,%h\n", DUT.xo_mem[i], DUT.yo_mem[i]);
         end
 
